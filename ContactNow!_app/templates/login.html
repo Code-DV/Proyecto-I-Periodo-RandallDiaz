@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ContactNow - Iniciar Sesión</title>
+  <link rel="webkit icon" type="png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body class="login-page">
+
+  <div class="login-card">
+
+    <!-- Logo -->
+    <div class="login-logo">
+      <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo Fraiche"/>
+    </div>
+
+    <h1 class="login-title">Gestión de Contactos</h1>
+    <p class="login-subtitle">Ingrese sus credenciales para continuar</p>
+
+    <!-- Formulario -->
+    <form id="login-form" method="POST" action="{{ url_for('login') }}">
+
+      <div class="form-group">
+        <label for="usuario">Usuario</label>
+        <div class="input-wrapper">
+          <input
+            type="text"
+            id="usuario"
+            name="usuario"
+            placeholder="Ej: KFC.corporation"
+            value="{{ request.form.get('usuario', '') }}"
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="contrasena">Contraseña</label>
+        <div class="input-wrapper">
+          <input
+            type="password"
+            id="contrasena"
+            name="contrasena"
+            placeholder="Ingrese su contraseña"
+          />
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-cyan btn-full">Ingresar</button>
+
+    </form>
+  </div>
+
+  <p class="login-footer">developed by PowerCode © 2025</p>
+
+  <!-- Modal de error (credenciales incorrectas) -->
+  <div class="modal-overlay modal-dark" id="modal-error">
+    <div class="modal-box">
+      <div class="modal-dark-body">
+        <p class="modal-title-dark">ContactNow! quiere decirte</p>
+        <p class="modal-text" id="modal-error-msg"></p>
+      </div>
+      <div class="modal-dark-footer">
+        <button class="btn btn-cyan" onclick="cerrarModalError()">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Si Flask mandó un error, se muestra el modal (ventana de alerta)
+    {% if error %}
+      mostrarModalError("{{ error }}");
+    {% endif %}
+
+    function mostrarModalError(mensaje) {
+      document.getElementById('modal-error-msg').textContent = mensaje;
+      document.getElementById('modal-error').classList.add('active');
+    }
+
+    function cerrarModalError() {
+      document.getElementById('modal-error').classList.remove('active');
+    }
+
+    // Validación antes de enviar el formulario
+    document.getElementById('login-form').addEventListener('submit', function(e) {
+      const usuario   = document.getElementById('usuario').value.trim();
+      const contrasena = document.getElementById('contrasena').value.trim();
+
+      if (!usuario || !contrasena) {
+        e.preventDefault();
+        mostrarModalError('Por favor complete todos los campos.');
+      }
+    });
+  </script>
+
+</body>
+</html>

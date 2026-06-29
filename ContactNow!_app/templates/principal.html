@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ContactNow - Mis Contactos</title>
+  <link rel="webkit icon" type="png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<div class="app-layout">
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">ContactNow!</div>
+
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('principal') }}" class="nav-item active">
+        <span class="nav-icon"><img src="{{ url_for('static', filename='img/contactosLogo.png') }}" alt="Logo Fraiche"/></span> Contactos
+      </a>
+      <a href="{{ url_for('reporte') }}" class="nav-item">
+        <span class="nav-icon"><img src="{{ url_for('static', filename='img/reporteLogo.png') }}" alt="Logo reportes"/></span> Reportes
+      </a>
+      <button class="nav-item" onclick="abrirModalLogout()">
+        <span class="nav-icon"><img src="{{ url_for('static', filename='img/logLogo.png') }}" alt="Logo logout"/></span> Cerrar sesión
+      </button>
+    </nav>
+
+    <div class="sidebar-logo">
+      <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo Fraiche"/>
+    </div>
+  </aside>
+
+  <!-- ── CONTENIDO PRINCIPAL ── -->
+  <div class="main-content">
+    <div class="content-area">
+
+      <h1 class="page-title">Mis contactos</h1>
+      <p class="page-subtitle">Gestiona y organiza tus contactos de manera eficiente</p>
+
+      <!-- Toolbar: búsqueda y botones -->
+      <div class="toolbar">
+        <div class="search-wrapper">
+          <input
+            type="text"
+            id="input-busqueda"
+            class="search-input"
+            placeholder="Buscar contactos..."
+            oninput="buscarContactos()"
+          />
+        </div>
+        <button class="btn btn-outline" id="btn-limpiar" onclick="limpiarBusqueda()" style="display:none;">Limpiar</button>
+        <div class="toolbar-right">
+          <button class="btn btn-outline" onclick="ordenarAZ()" id="btn-ordenar">A-Z</button>
+          <button class="btn btn-cyan" onclick="abrirModalAgregar()">+ Agregar contacto</button>
+        </div>
+      </div>
+
+      <!-- Tabla de contactos -->
+      <div class="table-card">
+        <table class="contacts-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Email</th>
+              <th>Telefono</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-body">
+            <!-- Se llena dinámicamente con JS -->
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <!-- Stats footer -->
+    <div class="stats-footer">
+      <div class="stat-card">
+        <div class="stat-label">Total de contactos: <span id="stat-total">0</span></div>
+        <button class="btn btn-cyan" onclick="cargarContactos()">Ver todos</button>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Favoritos: <span id="stat-favoritos">0</span></div>
+        <button class="btn btn-cyan" onclick="filtrarContactos('favoritos')">Ver favoritos</button>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Regulares: <span id="stat-regulares">0</span></div>
+        <button class="btn btn-cyan" onclick="filtrarContactos('regulares')">Ver regulares</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- MODAL: AGREGAR CONTACTO -->
+<div class="modal-overlay" id="modal-agregar">
+  <div class="modal-box">
+
+    <div class="modal-header">
+      <h2 class="modal-title">Agregar nuevo contacto</h2>
+    </div>
+
+    <div class="modal-body">
+      <div class="modal-grid">
+
+        <div>
+          <div class="form-group">
+            <label>Nombre del contacto</label>
+            <input type="text" id="agregar-nombre" placeholder="Ej: Juan Pérez"/>
+          </div>
+          <div class="form-group">
+            <label>Correo electronico</label>
+            <input type="email" id="agregar-correo" placeholder="Ejemplo@correo.com"/>
+          </div>
+          <div class="form-group">
+            <label>Numero de telefono</label>
+            <input type="text" id="agregar-telefono" placeholder="+506 4587 6846" maxlength="8"/>
+          </div>
+          <div class="form-group">
+            <label>Categoría</label>
+            <select id="agregar-categoria">
+              <option value="Familia">Familia</option>
+              <option value="Trabajo">Trabajo</option>
+              <option value="Amigos">Amigos</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div class="form-group">
+            <label>Descripcion</label>
+            <textarea id="agregar-descripcion" placeholder="Informacion adicional del contacto"></textarea>
+          </div>
+          <div class="toggle-row">
+            <span class="toggle-label-text">Agregar a favorito</span>
+            <label class="switch">
+              <input type="checkbox" id="agregar-favorito"/>
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-gray" onclick="cerrarModal('modal-agregar')">Cancelar</button>
+      <button class="btn btn-cyan" onclick="confirmarAgregar()">Confirmar</button>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- MODAL: EDITAR CONTACTO -->
+<div class="modal-overlay" id="modal-editar">
+  <div class="modal-box">
+
+    <div class="modal-header">
+      <h2 class="modal-title">Editar contacto existente</h2>
+    </div>
+
+    <div class="modal-body">
+      <input type="hidden" id="editar-fila"/>
+      <div class="modal-grid">
+
+        <div>
+          <div class="form-group">
+            <label>Nombre del contacto</label>
+            <input type="text" id="editar-nombre"/>
+          </div>
+          <div class="form-group">
+            <label>Correo electronico</label>
+            <input type="email" id="editar-correo"/>
+          </div>
+          <div class="form-group">
+            <label>Numero de telefono</label>
+            <input type="text" id="editar-telefono" maxlength="8"/>
+          </div>
+          <div class="form-group">
+            <label>Categoría</label>
+            <select id="editar-categoria">
+              <option value="Familia">Familia</option>
+              <option value="Trabajo">Trabajo</option>
+              <option value="Amigos">Amigos</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div class="form-group">
+            <label>Descripcion</label>
+            <textarea id="editar-descripcion"></textarea>
+          </div>
+          <div class="toggle-row">
+            <span class="toggle-label-text">Agregar a favorito</span>
+            <label class="switch">
+              <input type="checkbox" id="editar-favorito"/>
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-gray" onclick="cerrarModal('modal-editar')">Cancelar</button>
+      <button class="btn btn-cyan" onclick="confirmarEditar()">Confirmar</button>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- MODAL: DETALLE DEL CONTACTO -->
+<div class="modal-overlay" id="modal-detalle">
+  <div class="modal-box">
+
+    <div class="modal-detail-header">
+      <div class="modal-detail-avatar" id="detalle-avatar">?</div>
+      <div class="modal-detail-name" id="detalle-nombre">-</div>
+    </div>
+
+    <div class="modal-body">
+      <p class="modal-title mb-1" style="font-size:0.95rem;">Información de Contacto</p>
+      <div class="modal-grid">
+
+        <div>
+          <div class="form-group">
+            <label>Correo electronico</label>
+            <input type="text" id="detalle-correo" readonly/>
+          </div>
+          <div class="form-group">
+            <label>Numero de telefono</label>
+            <input type="text" id="detalle-telefono" readonly/>
+          </div>
+        </div>
+
+        <div>
+          <div class="form-group">
+            <label>Descripcion</label>
+            <textarea id="detalle-descripcion" readonly></textarea>
+          </div>
+        </div>
+
+      </div>
+
+      <div style="display:flex; align-items:center; gap:1rem; margin-top:0.5rem;">
+        <div>
+          <label style="font-size:0.85rem; font-weight:600; color:var(--gray-500);">Estado</label>
+          <div id="detalle-estado" style="margin-top:0.3rem;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-cyan" onclick="cerrarModal('modal-detalle')">Volver</button>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- MODAL: CONFIRMAR ELIMINAR -->
+<div class="modal-overlay modal-dark" id="modal-eliminar">
+  <div class="modal-box">
+    <div class="modal-dark-body">
+      <p class="modal-title-dark">ContactNow! quiere decirte</p>
+      <p class="modal-text">¿Estás seguro/a que deseas eliminar este contacto? Esta acción no puede ser revertida.</p>
+    </div>
+    <div class="modal-dark-footer">
+      <button class="btn btn-cyan" onclick="ejecutarEliminar()">Aceptar</button>
+      <button class="btn btn-outline" style="color:#fff; border-color:#555;" onclick="cerrarModal('modal-eliminar')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: CONFIRMAR LOGOUT -->
+<div class="modal-overlay modal-dark" id="modal-logout">
+  <div class="modal-box">
+    <div class="modal-dark-body">
+      <p class="modal-title-dark">ContactNow! quiere decirte</p>
+      <p class="modal-text">¿Estás seguro de que deseas cerrar la sesion?</p>
+    </div>
+    <div class="modal-dark-footer">
+      <button class="btn btn-cyan" onclick='window.location.href="{{ url_for("logout") }}"'>Aceptar</button>
+      <button class="btn btn-outline" style="color:#fff; border-color:#555;" onclick="cerrarModal('modal-logout')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: CONFIRMAR EDITAR -->
+<div class="modal-overlay modal-dark" id="modal-confirmar-editar">
+  <div class="modal-box">
+    <div class="modal-dark-body">
+      <p class="modal-title-dark">ContactNow! quiere decirte</p>
+      <p class="modal-text">¿Está seguro/a que desea actualizar la información del contacto? Esta acción no puede ser revertida.</p>
+    </div>
+    <div class="modal-dark-footer">
+      <button class="btn btn-cyan" onclick="ejecutarEditar()">Aceptar</button>
+      <button class="btn btn-outline" style="color:#fff; border-color:#555;" onclick="cerrarModal('modal-confirmar-editar')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: ALERTA DE ERRORES -->
+<div class="modal-overlay modal-dark" id="modal-alerta">
+  <div class="modal-box">
+    <div class="modal-dark-body">
+      <p class="modal-title-dark">ContactNow! quiere decirte</p>
+      <p class="modal-text" id="modal-alerta-msg"></p>
+    </div>
+    <div class="modal-dark-footer">
+      <button class="btn btn-cyan" onclick="cerrarModal('modal-alerta')">Entendido</button>
+    </div>
+  </div>
+</div>
+
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+</body>
+</html>

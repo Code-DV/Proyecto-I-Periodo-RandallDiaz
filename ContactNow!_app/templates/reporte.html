@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ContactNow - Reporte General</title>
+  <link rel="webkit icon" type="png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <!-- Chart.js para los gráficos -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- Header azul -->
+  <div class="report-header">
+    <div>
+      <div class="report-header-title">Reporte General</div>
+      <div class="report-header-subtitle">Estadísticas y análisis de tus contactos</div>
+    </div>
+    <a href="{{ url_for('principal') }}" class="btn btn-white">Volver al inicio</a>
+  </div>
+
+  <!-- Cuerpo del reporte -->
+  <div class="report-body">
+    <div class="report-layout">
+
+      <!-- Columna izquierda: tarjetas de stats -->
+      <div class="stat-mini-col">
+
+        <div class="stat-mini-card">
+          <div class="stat-mini-label">Total de Contactos</div>
+          <div class="stat-mini-number">{{ total }}</div>
+        </div>
+
+        <div class="stat-mini-card">
+          <div class="stat-mini-label">Contactos Favoritos</div>
+          <div class="stat-mini-number">{{ favoritos }}</div>
+        </div>
+
+        <div class="stat-mini-card">
+          <div class="stat-mini-label">Contactos Regulares</div>
+          <div class="stat-mini-number">{{ regulares }}</div>
+        </div>
+
+        <div class="stat-mini-card">
+          <div class="stat-mini-label">% Favoritos</div>
+          <div class="stat-mini-number">{{ porcentaje_favoritos }}%</div>
+        </div>
+
+      </div>
+
+      <!-- Gráfico de barras -->
+      <div class="chart-card">
+        <div class="chart-title">Distribución de Contactos</div>
+        <canvas id="grafico-barras"></canvas>
+      </div>
+
+      <!-- Gráfico de pie -->
+      <div class="chart-card">
+        <div class="chart-title">Proporción Favoritos vs Regulares</div>
+        <canvas id="grafico-pie"></canvas>
+      </div>
+
+    </div>
+
+    <!-- Resumen general -->
+    <div class="resumen-card">
+      <p class="resumen-text">
+        Actualmente tienes <span>{{ total }}</span> contactos en total, de los cuales
+        <span>{{ favoritos }}</span> están marcados como favoritos y
+        <span>{{ regulares }}</span> son contactos regulares. Los contactos favoritos representan el
+        <span>{{ porcentaje_favoritos }}%</span> del total.
+      </p>
+    </div>
+
+  </div>
+
+
+  <script>
+    // Datos que vienen de Flask
+    const total     = {{ total }};
+    const favoritos = {{ favoritos }};
+    const regulares = {{ regulares }};
+
+    // ── Gráfico de barras ──
+    new Chart(document.getElementById('grafico-barras'), {
+      type: 'bar',
+      data: {
+        labels: ['Total', 'Favoritos', 'Regulares'],
+        datasets: [{
+          label: 'cantidad',
+          data: [total, favoritos, regulares],
+          backgroundColor: '#3B6FE8',
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: 'bottom' }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { stepSize: 1 }
+          }
+        }
+      }
+    });
+
+    // ── Gráfico de pie ──
+    new Chart(document.getElementById('grafico-pie'), {
+      type: 'pie',
+      data: {
+        labels: ['Favoritos', 'Regulares'],
+        datasets: [{
+          data: [favoritos, regulares],
+          backgroundColor: ['#F5C842', '#9ca3af'],
+          borderWidth: 2,
+          borderColor: '#fff',
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                const pct = total > 0 ? Math.round(context.raw / total * 100) : 0;
+                return context.label + ': ' + context.raw + ' (' + pct + '%)';
+              }
+            }
+          }
+        }
+      }
+    });
+  </script>
+
+</body>
+</html>
